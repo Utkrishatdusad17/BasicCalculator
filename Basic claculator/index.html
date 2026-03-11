@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Basic Calculator</title>
+    <style>
+        /* --- CSS: Styling and Grid Layout --- */
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #eaeaea;
+        }
+
+        .calculator {
+            background-color: #333;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.2);
+            width: 320px;
+        }
+
+        .display {
+            background-color: #222;
+            color: #00ff00;
+            font-size: 1.5rem; /* Slightly smaller to fit the whole equation */
+            text-align: right;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow-x: auto;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            white-space: nowrap;
+        }
+
+        /* The CSS Grid Magic */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        button {
+            padding: 20px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            background-color: #eee;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #ccc;
+        }
+
+        .operator {
+            background-color: #f39c12;
+            color: white;
+            font-weight: bold;
+        }
+
+        .operator:hover {
+            background-color: #d68910;
+        }
+
+        /* Spanning grid columns for specific buttons */
+        .clear {
+            grid-column: span 3;
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .clear:hover {
+            background-color: #c0392b;
+        }
+
+        .zero {
+            grid-column: span 2;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <div class="display" id="display">0</div>
+        <div class="keypad">
+            <button class="clear" onclick="clearDisplay()">C</button>
+            <button class="operator" onclick="chooseOperation('/')">&divide;</button>
+            
+            <button onclick="appendNumber('7')">7</button>
+            <button onclick="appendNumber('8')">8</button>
+            <button onclick="appendNumber('9')">9</button>
+            <button class="operator" onclick="chooseOperation('*')">&times;</button>
+            
+            <button onclick="appendNumber('4')">4</button>
+            <button onclick="appendNumber('5')">5</button>
+            <button onclick="appendNumber('6')">6</button>
+            <button class="operator" onclick="chooseOperation('-')">-</button>
+            
+            <button onclick="appendNumber('1')">1</button>
+            <button onclick="appendNumber('2')">2</button>
+            <button onclick="appendNumber('3')">3</button>
+            <button class="operator" onclick="chooseOperation('+')">+</button>
+            
+            <button class="zero" onclick="appendNumber('0')">0</button>
+            <button onclick="appendNumber('.')">.</button>
+            <button class="operator" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <script>
+        let currentInput = '0';
+        let previousInput = '';
+        let operation = null;
+        let showEquation = false; // NEW: tracks if we are displaying the final result
+        let lastEquation = '';    // NEW: stores the string "2 + 4 = 6"
+
+        const displayElement = document.getElementById('display');
+
+        // Dynamically builds the string depending on what is being typed
+        function updateDisplay() {
+            if (showEquation) {
+                displayElement.innerText = lastEquation;
+            } else {
+                if (operation) {
+                    // Turn symbols into standard math signs for display
+                    let opSymbol = operation === '*' ? '×' : (operation === '/' ? '÷' : operation);
+                    
+                    if (currentInput === '') {
+                        displayElement.innerText = `${previousInput} ${opSymbol}`;
+                    } else {
+                        displayElement.innerText = `${previousInput} ${opSymbol} ${currentInput}`;
+                    }
+                } else {
+                    displayElement.innerText = currentInput;
+                }
+            }
+        }
+
+        function appendNumber(number) {
+            // If we just finished an equation and type a new number, reset the calc
+            if (showEquation) {
+                currentInput = number === '.' ? '0.' : number;
+                showEquation = false;
+                updateDisplay();
+                return;
+            }
+
+            if (number === '.' && currentInput.includes('.')) return;
+            
+            if (currentInput === '0' && number !== '.') {
+                currentInput = number;
+            } else {
+                currentInput += number;
+            }
+            updateDisplay();
+        }
+
+        function chooseOperation(op) {
+            // If an equation is showing, chain the answer to the new operator
+            if (showEquation) {
+                previousInput = currentInput; // Use the result
+                currentInput = '';
+                operation = op;
+                showEquation = false;
+                updateDisplay();
+                return;
+            }
+
+            // Allow changing the operator if a second number hasn't been typed yet
+            if (currentInput === '' && previousInput !== '') {
+                operation = op;
+                updateDisplay();
+                return;
+            }
+            
+            if (currentInput === '') return;
+            
+            // Calculate intermediate steps if chaining operations (e.g. 2 + 2 + 2)
+            if (previousInput !== '') {
+                const prev = parseFloat(previousInput);
+                const current = parseFloat(currentInput);
+                let result;
+                if (operation === '+') result = prev + current;
+                else if (operation === '-') result = prev - current;
+                else if (operation === '*') result = prev * current;
+                else if (operation === '/') result = prev / current;
+                
+                previousInput = result.toString();
+            } else {
+                previousInput = currentInput;
+            }
+            
+            currentInput = '';
+            operation = op;
+            updateDisplay();
+        }
+
+        function calculate() {
+            if (operation === null || currentInput === '' || previousInput === '') return;
+
+            let result;
+            const prev = parseFloat(previousInput);
+            const current = parseFloat(currentInput);
+
+            if (isNaN(prev) || isNaN(current)) return;
+
+            if (operation === '+') {
+                result = prev + current;
+            } else if (operation === '-') {
+                result = prev - current;
+            } else if (operation === '*') {
+                result = prev * current;
+            } else if (operation === '/') {
+                if (current === 0) {
+                    alert("Cannot divide by zero!");
+                    clearDisplay();
+                    return;
+                }
+                result = prev / current;
+            }
+
+            // Build the final equation string
+            let opSymbol = operation === '*' ? '×' : (operation === '/' ? '÷' : operation);
+            lastEquation = `${prev} ${opSymbol} ${current} = ${result}`;
+            
+            // Update states to hold the result
+            currentInput = result.toString();
+            operation = null;
+            previousInput = '';
+            showEquation = true;
+            
+            updateDisplay();
+        }
+
+        function clearDisplay() {
+            currentInput = '0';
+            previousInput = '';
+            operation = null;
+            showEquation = false;
+            lastEquation = '';
+            updateDisplay();
+        }
+    </script>
+</body>
+</html>
